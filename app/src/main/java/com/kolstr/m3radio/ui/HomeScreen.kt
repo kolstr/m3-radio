@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -110,23 +108,10 @@ fun HomeScreen(
             item(key = "favorites-header") {
                 SectionHeader(
                     title = "Favourites",
-                    subtitle = if (favorites.isEmpty()) {
-                        "Your quick-play stations live here"
-                    } else {
-                        "${favorites.size} station${if (favorites.size == 1) "" else "s"} at your fingertips"
-                    },
-                    action = {
-                        if (favorites.size > 1) {
-                            TextButton(onClick = { showOrderSheet = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SwapVert,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text("Reorder")
-                            }
-                        }
+                    subtitle = when {
+                        favorites.isEmpty() -> "Your quick-play stations live here"
+                        favorites.size == 1 -> "1 station at your fingertips"
+                        else -> "${favorites.size} stations · long-press to reorder"
                     },
                 )
             }

@@ -213,28 +213,18 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    action: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier.padding(
-            start = 24.dp,
-            end = if (action != null) 12.dp else 24.dp,
-            top = 20.dp,
-            bottom = 10.dp,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 10.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        action?.invoke()
     }
 }
 

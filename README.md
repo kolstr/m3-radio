@@ -6,7 +6,7 @@ A Material 3 Expressive Android app for listening to internet radio stations fro
 
 - **Browse & search** stations via the Radio Browser API (search by name, genre/tag or country, plus a trending list on the home screen)
 - **Favourites at a glance** — quick-play tiles on the home screen, stored locally with DataStore
-- **Reorder favourites** — long-press a favourite tile (or tap *Reorder*) to change the play order
+- **Reorder favourites** — long-press a favourite tile and drag the entries by their handles to change the play order
 - **Radio player** built on Media3/ExoPlayer with HLS, AAC, MP3 and Ogg streams
 - **Now playing metadata** from the stream's ICY metadata (`StreamTitle`), shown in the app and in the media notification
 - **Album cover art** for the current track fetched from the iTunes Search API, with the station logo as fallback; the cover is also used as the media notification artwork
