@@ -69,6 +69,7 @@ internal class IcyMetadataDataSource(
     }
 }
 
+@OptIn(UnstableApi::class)
 internal class IcyStreamSplitter(
     private val metadataInterval: Int,
     private val readUpstream: (ByteArray, Int, Int) -> Int,
