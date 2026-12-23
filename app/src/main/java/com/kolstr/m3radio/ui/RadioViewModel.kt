@@ -177,6 +177,17 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { favoritesRepository.move(station.uuid, delta) }
     }
 
+    fun setCustomArtwork(station: Station, sourceUri: android.net.Uri) {
+        viewModelScope.launch {
+            val storage = container.customArtworkStorage
+            val newArtwork = storage.save(station.uuid, sourceUri) ?: return@launch
+            favoritesRepository.setCustomArtwork(station.uuid, newArtwork)
+            if (station.customArtwork.isNotBlank() && station.customArtwork != newArtwork) {
+                storage.delete(station.customArtwork)
+            }
+        }
+    }
+
     fun playStation(station: Station) {
         if (!station.isPlayable) return
         rememberStation(station)

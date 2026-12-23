@@ -2,7 +2,11 @@
 
 package com.kolstr.m3radio.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,7 @@ private const val VISIBLE_ROWS = 7
 fun FavouritesOrderSheet(
     favorites: List<Station>,
     onMove: (Station, Int) -> Unit,
+    onChangeArtwork: (Station, Uri) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberBottomSheetState(
@@ -75,6 +82,7 @@ fun FavouritesOrderSheet(
         FavouritesOrderContent(
             favorites = favorites,
             onMove = onMove,
+            onChangeArtwork = onChangeArtwork,
             onDismiss = onDismiss,
         )
     }
@@ -84,8 +92,19 @@ fun FavouritesOrderSheet(
 private fun FavouritesOrderContent(
     favorites: List<Station>,
     onMove: (Station, Int) -> Unit,
+    onChangeArtwork: (Station, Uri) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var pendingArtworkStation by remember { mutableStateOf<Station?>(null) }
+    val artworkPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val station = pendingArtworkStation
+        pendingArtworkStation = null
+        if (uri != null && station != null) onChangeArtwork(station, uri)
+    }
+
     val density = LocalDensity.current
     val rowHeightPx = with(density) { ROW_HEIGHT.toPx() }
     val maxListHeightPx = with(density) { (ROW_HEIGHT * VISIBLE_ROWS).toPx() }
@@ -155,10 +174,10 @@ private fun FavouritesOrderContent(
             .padding(horizontal = 24.dp)
             .padding(bottom = 24.dp),
     ) {
-        Text("Reorder favourites", style = MaterialTheme.typography.headlineSmall)
+        Text("Edit favourites", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Drag a station by its handle. Previous and next in the media notification follow this order.",
+            text = "Drag a station by its handle to change the order. Tap an icon to pick a custom image from files or pictures.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -205,11 +224,36 @@ private fun FavouritesOrderContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
-                    StationArtwork(
-                        station = station,
-                        modifier = Modifier.size(44.dp),
-                        shape = MaterialTheme.shapes.medium,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(onClickLabel = "Change icon for ${station.displayName}") {
+                                pendingArtworkStation = station
+                                artworkPicker.launch(arrayOf("image/*"))
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        StationArtwork(
+                            station = station,
+                            modifier = Modifier.size(44.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(18.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(11.dp),
+                            )
+                        }
+                    }
                     Column(
                         modifier = Modifier
                             .weight(1f)

@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -59,6 +61,14 @@ class PlaybackService : MediaSessionService() {
             artworkRepository = container.artworkRepository,
             scope = serviceScope,
         ).also { it.start() }
+
+        serviceScope.launch {
+            container.favoritesRepository.favorites.collect { favorites ->
+                artworkUpdater?.setCustomArtwork(
+                    favorites.associate { it.uuid to it.customArtwork }
+                )
+            }
+        }
     }
 
     private fun buildExoPlayer(container: AppContainer): ExoPlayer {

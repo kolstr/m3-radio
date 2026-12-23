@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,15 +37,23 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.kolstr.m3radio.data.Station
 
+/** Station UUID to user-picked custom artwork URI. Provided at the app root. */
+val LocalCustomArtwork = compositionLocalOf<Map<String, String>> { emptyMap() }
+
 @Composable
 fun StationArtwork(
     station: Station,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
-    imageUrl: String? = station.favicon.takeIf { it.isNotBlank() },
+    imageUrl: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     initialsStyle: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
+    val customArtwork = LocalCustomArtwork.current[station.uuid]
+        ?: station.customArtwork.takeIf { it.isNotBlank() }
+    val resolvedImageUrl = imageUrl
+        ?: customArtwork
+        ?: station.favicon.takeIf { it.isNotBlank() }
     val (containerColor, contentColor) = artworkColors(station)
     Box(
         modifier = modifier.clip(shape).background(containerColor),
@@ -57,10 +66,10 @@ fun StationArtwork(
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
         )
-        if (imageUrl != null) {
+        if (resolvedImageUrl != null) {
             val context = LocalContext.current
-            val model = remember(imageUrl) {
-                ImageRequest.Builder(context).data(imageUrl).crossfade(true).build()
+            val model = remember(resolvedImageUrl) {
+                ImageRequest.Builder(context).data(resolvedImageUrl).crossfade(true).build()
             }
             AsyncImage(
                 model = model,

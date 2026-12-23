@@ -14,6 +14,7 @@ data class Station(
     @SerialName("url_resolved") val urlResolved: String = "",
     val homepage: String = "",
     val favicon: String = "",
+    val customArtwork: String = "",
     val tags: String = "",
     val country: String = "",
     @SerialName("countrycode") val countryCode: String = "",

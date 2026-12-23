@@ -35,9 +35,16 @@ internal class NowPlayingArtworkUpdater(
 
     private var currentKey: String? = null
     private var lookupJob: Job? = null
+    private var customArtworks: Map<String, String> = emptyMap()
 
     fun start() {
         player.addListener(this)
+        updateFromMetadata(player.mediaMetadata)
+    }
+
+    fun setCustomArtwork(artworks: Map<String, String>) {
+        if (artworks == customArtworks) return
+        customArtworks = artworks
         updateFromMetadata(player.mediaMetadata)
     }
 
@@ -60,18 +67,20 @@ internal class NowPlayingArtworkUpdater(
         val rawTitle = metadata.title?.toString()?.trim()?.takeIf { title ->
             title.isNotEmpty() && title != station.displayName
         }
-        val key = "${station.uuid}|${rawTitle.orEmpty()}"
+        val customArtwork = (customArtworks[station.uuid] ?: station.customArtwork)
+            .takeIf { it.isNotBlank() }
+        val key = "${station.uuid}|${rawTitle.orEmpty()}|${customArtwork.orEmpty()}"
         if (key == currentKey) return
         currentKey = key
         lookupJob?.cancel()
 
         val faviconUri = station.favicon.takeIf { it.isNotBlank() }?.let(Uri::parse)
-        val fallbackArtwork = if (faviconUri != null) {
-            Artwork(uri = faviconUri)
-        } else {
+        val fallbackArtwork = when {
+            customArtwork != null -> Artwork(uri = Uri.parse(customArtwork))
+            faviconUri != null -> Artwork(uri = faviconUri)
             // No station icon: draw initials on a Material dynamic colour so the media
             // notification (which tints from the artwork on Android 13+) stays on-theme.
-            Artwork(data = MonogramArtwork.forStation(context, station))
+            else -> Artwork(data = MonogramArtwork.forStation(context, station))
         }
         // Reset to the station artwork immediately so the previous track's cover is never shown.
         applyArtwork(item.mediaId, fallbackArtwork)

@@ -30,6 +30,21 @@ class FavoritesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setCustomArtwork(stationUuid: String, artworkUri: String) {
+        context.favoritesDataStore.edit { prefs ->
+            val current = decode(prefs[key])
+            if (current.none { it.uuid == stationUuid }) return@edit
+            val updated = current.map { station ->
+                if (station.uuid == stationUuid) {
+                    station.copy(customArtwork = artworkUri)
+                } else {
+                    station
+                }
+            }
+            prefs[key] = encode(updated)
+        }
+    }
+
     suspend fun move(stationUuid: String, delta: Int) {
         if (delta == 0) return
         context.favoritesDataStore.edit { prefs ->

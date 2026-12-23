@@ -103,7 +103,7 @@ fun PlayerSheet(
             ) {
                 StationArtwork(
                     station = station,
-                    imageUrl = playback.artworkUrl ?: station.favicon.takeIf { it.isNotBlank() },
+                    imageUrl = playback.artworkUrl,
                     shape = MaterialShapes.Cookie9Sided.toShape(),
                     initialsStyle = MaterialTheme.typography.displaySmall,
                     modifier = Modifier

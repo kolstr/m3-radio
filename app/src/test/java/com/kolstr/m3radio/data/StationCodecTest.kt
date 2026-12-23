@@ -14,6 +14,7 @@ class StationCodecTest {
             url = "http://example.com/stream",
             urlResolved = "https://example.com/stream",
             favicon = "https://example.com/fav.png",
+            customArtwork = "file:///data/user/0/com.kolstr.m3radio/files/custom_artwork/u1-1.png",
             tags = "jazz,smooth",
             country = "UK",
             codec = "MP3",

@@ -2,6 +2,7 @@
 
 package com.kolstr.m3radio.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,6 +66,7 @@ fun HomeScreen(
     onPlay: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
     onMoveFavorite: (Station, Int) -> Unit,
+    onSetCustomArtwork: (Station, Uri) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenPlayer: () -> Unit,
     onRetryPopular: () -> Unit,
@@ -111,7 +113,7 @@ fun HomeScreen(
                     subtitle = when {
                         favorites.isEmpty() -> "Your quick-play stations live here"
                         favorites.size == 1 -> "1 station at your fingertips"
-                        else -> "${favorites.size} stations · long-press to reorder"
+                        else -> "${favorites.size} stations · long-press to edit"
                     },
                 )
             }
@@ -158,6 +160,7 @@ fun HomeScreen(
         FavouritesOrderSheet(
             favorites = favorites,
             onMove = onMoveFavorite,
+            onChangeArtwork = onSetCustomArtwork,
             onDismiss = { showOrderSheet = false },
         )
     }

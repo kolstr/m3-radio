@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouter
 import androidx.mediarouter.media.MediaRouterParams
 import com.kolstr.m3radio.data.ArtworkRepository
+import com.kolstr.m3radio.data.CustomArtworkStorage
 import com.kolstr.m3radio.data.FavoritesRepository
 import com.kolstr.m3radio.data.RadioBrowserApi
 import com.kolstr.m3radio.util.ANDROID_17_SDK
@@ -59,4 +60,5 @@ class AppContainer(context: Application) {
     val radioBrowserApi = RadioBrowserApi(okHttpClient)
     val favoritesRepository = FavoritesRepository(context)
     val artworkRepository = ArtworkRepository(okHttpClient)
+    val customArtworkStorage = CustomArtworkStorage(context)
 }

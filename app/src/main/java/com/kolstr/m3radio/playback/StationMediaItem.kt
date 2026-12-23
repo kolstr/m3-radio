@@ -21,7 +21,10 @@ fun Station.toMediaItem(): MediaItem {
                 .setArtist(displayName)
                 .setSubtitle(subtitle.takeIf { it.isNotBlank() })
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-                .setArtworkUri(favicon.takeIf { it.isNotBlank() }?.let(Uri::parse))
+                .setArtworkUri(
+                    (customArtwork.takeIf { it.isNotBlank() } ?: favicon.takeIf { it.isNotBlank() })
+                        ?.let(Uri::parse)
+                )
                 .setExtras(
                     Bundle().apply {
                         putString(KEY_STATION_JSON, StationCodec.encode(this@toMediaItem))
