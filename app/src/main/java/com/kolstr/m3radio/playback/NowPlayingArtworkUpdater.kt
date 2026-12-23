@@ -108,7 +108,7 @@ internal class NowPlayingArtworkUpdater(
         val artworkData: ByteArray? = artwork.data
         val newMetadata = metadata.buildUpon()
             .setArtworkUri(artwork.uri)
-            .setArtworkData(artworkData)
+            .setArtworkData(artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
             .build()
         // ExoPlayer keeps the existing MediaSource when only the metadata changes, so the stream
         // is not reconnected (see ExoPlayer.replaceMediaItem).

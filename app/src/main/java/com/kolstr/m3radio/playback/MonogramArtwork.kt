@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.createBitmap
 import com.kolstr.m3radio.data.Station
 import com.kolstr.m3radio.ui.theme.isNightMode
 import com.kolstr.m3radio.ui.theme.materialColorScheme
@@ -37,7 +38,7 @@ internal object MonogramArtwork {
         return runCatching {
             val scheme = materialColorScheme(context, darkTheme)
             val size = SIZE_PX
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(size, size)
             val canvas = Canvas(bitmap)
             canvas.drawColor(scheme.primaryContainer.toArgb())
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
