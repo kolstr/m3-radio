@@ -36,6 +36,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +77,7 @@ fun FavouritesOrderSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        sheetGesturesEnabled = false,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
     ) {
@@ -189,130 +191,132 @@ private fun FavouritesOrderContent(
                 .verticalScroll(scrollState),
         ) {
             displayList.forEachIndexed { index, station ->
-                val isDragging = draggingUuid == station.uuid
-                val translationY = if (isDragging) {
-                    dragOffset - (index - dragStartIndex) * rowHeightPx
-                } else {
-                    0f
-                }
-                val rowShape = MaterialTheme.shapes.large
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ROW_HEIGHT)
-                        .zIndex(if (isDragging) 1f else 0f)
-                        .graphicsLayer {
-                            this.translationY = translationY
-                            shadowElevation = if (isDragging) dragElevationPx else 0f
-                            shape = rowShape
-                            clip = isDragging
-                        }
-                        .background(
-                            color = if (isDragging) {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            } else {
-                                Color.Transparent
-                            },
-                            shape = rowShape,
-                        )
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "${index + 1}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(24.dp),
-                    )
-                    Box(
+                key(station.uuid) {
+                    val isDragging = draggingUuid == station.uuid
+                    val translationY = if (isDragging) {
+                        dragOffset - (index - dragStartIndex) * rowHeightPx
+                    } else {
+                        0f
+                    }
+                    val rowShape = MaterialTheme.shapes.large
+                    Row(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable(onClickLabel = "Change icon for ${station.displayName}") {
-                                pendingArtworkStation = station
-                                artworkPicker.launch(arrayOf("image/*"))
-                            },
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .height(ROW_HEIGHT)
+                            .zIndex(if (isDragging) 1f else 0f)
+                            .graphicsLayer {
+                                this.translationY = translationY
+                                shadowElevation = if (isDragging) dragElevationPx else 0f
+                                shape = rowShape
+                                clip = isDragging
+                            }
+                            .background(
+                                color = if (isDragging) {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                } else {
+                                    Color.Transparent
+                                },
+                                shape = rowShape,
+                            )
+                            .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StationArtwork(
-                            station = station,
-                            modifier = Modifier.size(44.dp),
-                            shape = MaterialTheme.shapes.medium,
+                        Text(
+                            text = "${index + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(24.dp),
                         )
                         Box(
                             modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(18.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                .size(48.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .clickable(onClickLabel = "Change icon for ${station.displayName}") {
+                                    pendingArtworkStation = station
+                                    artworkPicker.launch(arrayOf("image/*"))
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            StationArtwork(
+                                station = station,
+                                modifier = Modifier.size(44.dp),
+                                shape = MaterialTheme.shapes.medium,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(18.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(11.dp),
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            Text(
+                                text = station.displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = station.subtitle.ifBlank { "Live radio" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .pointerInput(station.uuid) {
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            draggingUuid = station.uuid
+                                            dragStartIndex =
+                                                displayList.indexOfFirst { it.uuid == station.uuid }
+                                            dragOffset = 0f
+                                            autoScrollDirection = 0
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            dragOffset += dragAmount.y
+                                            updateDragTarget()
+                                            val visualTop = dragStartIndex * rowHeightPx +
+                                                dragOffset - scrollState.value
+                                            val edge = rowHeightPx * 0.75f
+                                            autoScrollDirection = when {
+                                                visualTop < edge -> -1
+                                                visualTop + rowHeightPx > maxListHeightPx - edge -> 1
+                                                else -> 0
+                                            }
+                                        },
+                                        onDragEnd = { finishDrag() },
+                                        onDragCancel = {
+                                            displayList = latestFavorites
+                                            finishDrag()
+                                        },
+                                    )
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(11.dp),
+                                imageVector = Icons.Rounded.DragHandle,
+                                contentDescription = "Drag ${station.displayName} to reorder",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 12.dp),
-                    ) {
-                        Text(
-                            text = station.displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = station.subtitle.ifBlank { "Live radio" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .pointerInput(station.uuid) {
-                                detectDragGestures(
-                                    onDragStart = {
-                                        draggingUuid = station.uuid
-                                        dragStartIndex =
-                                            displayList.indexOfFirst { it.uuid == station.uuid }
-                                        dragOffset = 0f
-                                        autoScrollDirection = 0
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragOffset += dragAmount.y
-                                        updateDragTarget()
-                                        val visualTop = dragStartIndex * rowHeightPx +
-                                            dragOffset - scrollState.value
-                                        val edge = rowHeightPx * 0.75f
-                                        autoScrollDirection = when {
-                                            visualTop < edge -> -1
-                                            visualTop + rowHeightPx > maxListHeightPx - edge -> 1
-                                            else -> 0
-                                        }
-                                    },
-                                    onDragEnd = { finishDrag() },
-                                    onDragCancel = {
-                                        displayList = latestFavorites
-                                        finishDrag()
-                                    },
-                                )
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DragHandle,
-                            contentDescription = "Drag ${station.displayName} to reorder",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }

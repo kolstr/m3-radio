@@ -7,9 +7,11 @@ import androidx.media3.cast.CastPlayer
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.kolstr.m3radio.data.ArtworkRepository
 import com.kolstr.m3radio.util.parseNowPlaying
 import kotlinx.coroutines.CoroutineScope
@@ -61,10 +63,40 @@ internal class NowPlayingArtworkUpdater(
         updateFromMetadata(player.mediaMetadata)
     }
 
+    // ICY metadata from the stream only populates the dynamic title. The media session title is
+    // reserved for the station name, so mirror the stream title into the artist field instead.
+    override fun onMetadata(metadata: Metadata) {
+        val icy = metadata.getFirstEntryOfType(IcyInfo::class.java) ?: return
+        applyNowPlayingTitle(icy.title)
+    }
+
+    private fun applyNowPlayingTitle(rawTitle: String?) {
+        if (castPlayer?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
+        val current = player.currentMediaItem ?: return
+        val station = current.stationOrNull() ?: return
+        val nowPlaying = rawTitle?.trim()?.takeIf { title ->
+            title.isNotEmpty() && title != station.displayName
+        }
+        val metadata = current.mediaMetadata
+        if (metadata.title?.toString() == station.displayName &&
+            metadata.artist?.toString() == nowPlaying
+        ) {
+            return
+        }
+        val newMetadata = metadata.buildUpon()
+            .setTitle(station.displayName)
+            .setArtist(nowPlaying)
+            .build()
+        player.replaceMediaItem(
+            player.currentMediaItemIndex,
+            current.buildUpon().setMediaMetadata(newMetadata).build(),
+        )
+    }
+
     private fun updateFromMetadata(metadata: MediaMetadata) {
         val item = player.currentMediaItem ?: return
         val station = item.stationOrNull() ?: return
-        val rawTitle = metadata.title?.toString()?.trim()?.takeIf { title ->
+        val rawTitle = metadata.artist?.toString()?.trim()?.takeIf { title ->
             title.isNotEmpty() && title != station.displayName
         }
         val customArtwork = (customArtworks[station.uuid] ?: station.customArtwork)
