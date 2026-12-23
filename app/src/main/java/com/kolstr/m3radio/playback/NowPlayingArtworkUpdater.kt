@@ -6,10 +6,13 @@ import androidx.media3.cast.CastPlayer
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.kolstr.m3radio.data.ArtworkRepository
+import com.kolstr.m3radio.util.parseIcyStreamTitle
 import com.kolstr.m3radio.util.parseNowPlaying
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +60,31 @@ internal class NowPlayingArtworkUpdater(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         updateFromMetadata(player.mediaMetadata)
+    }
+
+    override fun onMetadata(metadata: Metadata) {
+        val icy = metadata.getFirstEntryOfType(IcyInfo::class.java) ?: return
+        val title = parseIcyStreamTitle(icy.rawMetadata)
+            ?: icy.title?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return
+        applyNowPlayingTitle(title)
+    }
+
+    private fun applyNowPlayingTitle(rawTitle: String) {
+        if (castPlayer?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
+        val current = player.currentMediaItem ?: return
+        val station = current.stationOrNull() ?: return
+        val title = rawTitle.trim().takeIf { it.isNotEmpty() } ?: return
+        // A station name sent as the stream title does not represent a now-playing track.
+        val displayTitle = title.takeIf { it != station.displayName }
+        if (current.mediaMetadata.title?.toString() == displayTitle) return
+        val metadata = current.mediaMetadata.buildUpon()
+            .setTitle(displayTitle)
+            .build()
+        player.replaceMediaItem(
+            player.currentMediaItemIndex,
+            current.buildUpon().setMediaMetadata(metadata).build(),
+        )
     }
 
     private fun updateFromMetadata(metadata: MediaMetadata) {
