@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">M3 Radio</string>
+    <string name="notification_channel_name">Radio playback</string>
+</resources>
