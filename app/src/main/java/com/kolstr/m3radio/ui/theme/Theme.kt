@@ -2,6 +2,8 @@
 
 package com.kolstr.m3radio.ui.theme
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -99,6 +101,23 @@ private val AppTypography = Typography(
     labelLarge = BaseTypography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
 )
 
+fun isNightMode(context: Context): Boolean =
+    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+
+fun materialColorScheme(
+    context: Context,
+    darkTheme: Boolean,
+    dynamicColor: Boolean = true,
+): ColorScheme = when {
+    dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> runCatching {
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    }.getOrElse { if (darkTheme) DarkColors else LightColors }
+
+    darkTheme -> DarkColors
+    else -> LightColors
+}
+
 @Composable
 fun M3RadioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -106,14 +125,7 @@ fun M3RadioTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> runCatching {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }.getOrElse { if (darkTheme) DarkColors else LightColors }
-
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
+    val colorScheme = materialColorScheme(context, darkTheme, dynamicColor)
 
     MaterialExpressiveTheme(
         colorScheme = colorScheme,

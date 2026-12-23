@@ -1,5 +1,6 @@
 package com.kolstr.m3radio.playback
 
+import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.cast.CastPlayer
@@ -24,11 +25,14 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(UnstableApi::class)
 internal class NowPlayingArtworkUpdater(
+    private val context: Context,
     private val player: ExoPlayer,
     private val castPlayer: CastPlayer?,
     private val artworkRepository: ArtworkRepository,
     private val scope: CoroutineScope,
 ) : Player.Listener {
+    private data class Artwork(val uri: Uri? = null, val data: ByteArray? = null)
+
     private var currentKey: String? = null
     private var lookupJob: Job? = null
 
@@ -61,13 +65,20 @@ internal class NowPlayingArtworkUpdater(
         currentKey = key
         lookupJob?.cancel()
 
-        val fallbackArtwork = station.favicon.takeIf { it.isNotBlank() }?.let(Uri::parse)
-        // Reset to the station logo immediately so the previous track's cover is never shown.
+        val faviconUri = station.favicon.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        val fallbackArtwork = if (faviconUri != null) {
+            Artwork(uri = faviconUri)
+        } else {
+            // No station icon: draw initials on a Material dynamic colour so the media
+            // notification (which tints from the artwork on Android 13+) stays on-theme.
+            Artwork(data = MonogramArtwork.forStation(context, station))
+        }
+        // Reset to the station artwork immediately so the previous track's cover is never shown.
         applyArtwork(item.mediaId, fallbackArtwork)
         val nowPlaying = parseNowPlaying(rawTitle)
         val artist = nowPlaying?.artist
         if (nowPlaying == null || artist == null) {
-            // Not a track in "Artist - Title" form; the station logo stays.
+            // Not a track in "Artist - Title" form; the station artwork stays.
             return
         }
         val term = "$artist ${nowPlaying.title}"
@@ -76,23 +87,34 @@ internal class NowPlayingArtworkUpdater(
                 artworkRepository.findAlbumArt(term)
             }
             if (currentKey != key) return@launch
-            applyArtwork(item.mediaId, albumArtUrl?.let(Uri::parse) ?: fallbackArtwork)
+            val albumArtUri = albumArtUrl?.let(Uri::parse)
+            applyArtwork(item.mediaId, if (albumArtUri != null) Artwork(uri = albumArtUri) else fallbackArtwork)
         }
     }
 
-    private fun applyArtwork(mediaId: String, artworkUri: Uri?) {
+    private fun applyArtwork(mediaId: String, artwork: Artwork) {
         if (castPlayer?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
         val current = player.currentMediaItem ?: return
         if (current.mediaId != mediaId) return
-        if (current.mediaMetadata.artworkUri == artworkUri) return
-        val metadata = current.mediaMetadata.buildUpon()
-            .setArtworkUri(artworkUri)
+        val metadata = current.mediaMetadata
+        val unchanged = when {
+            artwork.uri != null -> metadata.artworkUri == artwork.uri && metadata.artworkData == null
+            artwork.data != null -> metadata.artworkUri == null &&
+                metadata.artworkData?.contentEquals(artwork.data) == true
+
+            else -> metadata.artworkUri == null && metadata.artworkData == null
+        }
+        if (unchanged) return
+        val artworkData: ByteArray? = artwork.data
+        val newMetadata = metadata.buildUpon()
+            .setArtworkUri(artwork.uri)
+            .setArtworkData(artworkData)
             .build()
         // ExoPlayer keeps the existing MediaSource when only the metadata changes, so the stream
         // is not reconnected (see ExoPlayer.replaceMediaItem).
         player.replaceMediaItem(
             player.currentMediaItemIndex,
-            current.buildUpon().setMediaMetadata(metadata).build(),
+            current.buildUpon().setMediaMetadata(newMetadata).build(),
         )
     }
 }
