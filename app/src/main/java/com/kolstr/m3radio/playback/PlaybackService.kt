@@ -55,7 +55,6 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         artworkUpdater = NowPlayingArtworkUpdater(
-            context = this,
             player = localPlayer,
             castPlayer = cast,
             artworkRepository = container.artworkRepository,
