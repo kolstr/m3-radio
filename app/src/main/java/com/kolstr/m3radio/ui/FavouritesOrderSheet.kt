@@ -223,21 +223,23 @@ private fun FavouritesOrderContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(24.dp),
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(onClickLabel = "Change icon for ${station.displayName}") {
-                                    pendingArtworkStation = station
-                                    artworkPicker.launch(arrayOf("image/*"))
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            StationArtwork(
-                                station = station,
-                                modifier = Modifier.size(44.dp),
-                                shape = MaterialTheme.shapes.medium,
-                            )
+                        Box(modifier = Modifier.size(48.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .clickable(onClickLabel = "Change icon for ${station.displayName}") {
+                                        pendingArtworkStation = station
+                                        artworkPicker.launch(arrayOf("image/*"))
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                StationArtwork(
+                                    station = station,
+                                    modifier = Modifier.size(44.dp),
+                                    shape = MaterialTheme.shapes.medium,
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
