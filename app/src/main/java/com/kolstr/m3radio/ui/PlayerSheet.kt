@@ -57,7 +57,6 @@ import com.kolstr.m3radio.ui.components.StationArtwork
 @Composable
 fun PlayerSheet(
     playback: PlaybackState,
-    albumArtUrl: String?,
     isFavorite: Boolean,
     onDismiss: () -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -104,7 +103,7 @@ fun PlayerSheet(
             ) {
                 StationArtwork(
                     station = station,
-                    imageUrl = albumArtUrl ?: station.favicon.takeIf { it.isNotBlank() },
+                    imageUrl = playback.artworkUrl ?: station.favicon.takeIf { it.isNotBlank() },
                     shape = MaterialShapes.Cookie9Sided.toShape(),
                     initialsStyle = MaterialTheme.typography.displaySmall,
                     modifier = Modifier

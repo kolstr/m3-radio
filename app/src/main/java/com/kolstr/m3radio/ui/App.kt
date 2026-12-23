@@ -25,7 +25,6 @@ fun M3RadioApp(viewModel: RadioViewModel) {
     val popular by viewModel.popular.collectAsStateWithLifecycle()
     val countries by viewModel.countries.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
-    val albumArtUrl by viewModel.albumArtUrl.collectAsStateWithLifecycle()
 
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
@@ -87,6 +86,7 @@ fun M3RadioApp(viewModel: RadioViewModel) {
             favoriteIds = favoriteIds,
             onPlay = playStation,
             onToggleFavorite = viewModel::toggleFavorite,
+            onMoveFavorite = viewModel::moveFavorite,
             onOpenSearch = { showSearch = true },
             onOpenPlayer = { showPlayer = true },
             onRetryPopular = viewModel::loadPopular,
@@ -97,7 +97,6 @@ fun M3RadioApp(viewModel: RadioViewModel) {
     if (showPlayer && playback.station != null) {
         PlayerSheet(
             playback = playback,
-            albumArtUrl = albumArtUrl,
             isFavorite = playback.station?.let { it.uuid in favoriteIds } == true,
             onDismiss = { showPlayer = false },
             onTogglePlayPause = viewModel::togglePlayPause,

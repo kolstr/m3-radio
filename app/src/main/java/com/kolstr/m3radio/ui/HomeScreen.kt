@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,9 +36,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -60,11 +66,13 @@ fun HomeScreen(
     favoriteIds: Set<String>,
     onPlay: (Station) -> Unit,
     onToggleFavorite: (Station) -> Unit,
+    onMoveFavorite: (Station, Int) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenPlayer: () -> Unit,
     onRetryPopular: () -> Unit,
     onTogglePlayPause: () -> Unit,
 ) {
+    var showOrderSheet by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     Scaffold(
         modifier = Modifier
@@ -107,6 +115,19 @@ fun HomeScreen(
                     } else {
                         "${favorites.size} station${if (favorites.size == 1) "" else "s"} at your fingertips"
                     },
+                    action = {
+                        if (favorites.size > 1) {
+                            TextButton(onClick = { showOrderSheet = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.SwapVert,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Reorder")
+                            }
+                        }
+                    },
                 )
             }
             item(key = "favorites") {
@@ -117,6 +138,7 @@ fun HomeScreen(
                         favorites = favorites,
                         playback = playback,
                         onPlay = onPlay,
+                        onLongClick = { showOrderSheet = true },
                         onToggleFavorite = onToggleFavorite,
                     )
                 }
@@ -146,6 +168,14 @@ fun HomeScreen(
             }
         }
     }
+
+    if (showOrderSheet) {
+        FavouritesOrderSheet(
+            favorites = favorites,
+            onMove = onMoveFavorite,
+            onDismiss = { showOrderSheet = false },
+        )
+    }
 }
 
 @Composable
@@ -153,6 +183,7 @@ private fun FavouritesRow(
     favorites: List<Station>,
     playback: PlaybackState,
     onPlay: (Station) -> Unit,
+    onLongClick: () -> Unit,
     onToggleFavorite: (Station) -> Unit,
 ) {
     LazyRow(
@@ -165,6 +196,7 @@ private fun FavouritesRow(
                 isCurrent = playback.station?.uuid == station.uuid,
                 isPlaying = playback.isPlaying,
                 onClick = { onPlay(station) },
+                onLongClick = onLongClick,
                 onToggleFavorite = { onToggleFavorite(station) },
             )
         }

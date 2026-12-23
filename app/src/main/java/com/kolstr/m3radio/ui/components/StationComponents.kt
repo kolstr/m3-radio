@@ -1,8 +1,10 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 
 package com.kolstr.m3radio.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,6 +121,7 @@ fun FavouriteTile(
     isCurrent: Boolean,
     isPlaying: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -133,13 +136,22 @@ fun FavouriteTile(
         MaterialTheme.colorScheme.onSurface
     }
     Surface(
-        onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = containerColor,
         contentColor = contentColor,
         modifier = modifier.width(164.dp),
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    onClickLabel = "Play station",
+                    onLongClickLabel = "Reorder favourites",
+                )
+                .padding(12.dp),
+        ) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
                 StationArtwork(
                     station = station,
@@ -201,18 +213,28 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 10.dp),
+    Row(
+        modifier = modifier.padding(
+            start = 24.dp,
+            end = if (action != null) 12.dp else 24.dp,
+            top = 20.dp,
+            bottom = 10.dp,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        if (subtitle != null) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+        action?.invoke()
     }
 }
 

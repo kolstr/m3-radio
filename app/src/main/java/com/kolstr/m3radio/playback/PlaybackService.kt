@@ -19,16 +19,23 @@ import com.kolstr.m3radio.AppContainer
 import com.kolstr.m3radio.M3RadioApp
 import com.kolstr.m3radio.MainActivity
 import com.kolstr.m3radio.data.RadioBrowserApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private var artworkUpdater: NowPlayingArtworkUpdater? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
         val container = (application as M3RadioApp).container
         val localPlayer = buildExoPlayer(container)
-        val player: Player = buildCastPlayerOrNull(localPlayer) ?: localPlayer
+        val cast = buildCastPlayerOrNull(localPlayer)
+        val player: Player = cast ?: localPlayer
 
         setMediaNotificationProvider(RadioNotificationProvider(this))
 
@@ -44,6 +51,13 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build()
+
+        artworkUpdater = NowPlayingArtworkUpdater(
+            player = localPlayer,
+            castPlayer = cast,
+            artworkRepository = container.artworkRepository,
+            scope = serviceScope,
+        ).also { it.start() }
     }
 
     private fun buildExoPlayer(container: AppContainer): ExoPlayer {
@@ -86,6 +100,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        artworkUpdater?.release()
+        artworkUpdater = null
+        serviceScope.cancel()
         mediaSession?.run {
             player.release()
             release()

@@ -47,17 +47,30 @@ data class SearchState(
 data class PlaybackState(
     val station: Station? = null,
     val nowPlaying: NowPlaying? = null,
+    val artworkUrl: String? = null,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val isCasting: Boolean = false,
     val error: String? = null,
 )
 
+/**
+ * Builds the playback queue from the favourites so that previous/next in the notification walk
+ * through them in their displayed order. A station that is not a favourite is prepended.
+ */
+internal fun buildPlayQueue(station: Station, favorites: List<Station>): List<Station> {
+    val playableFavorites = favorites.filter { it.isPlayable }
+    return when {
+        playableFavorites.isEmpty() -> listOf(station)
+        playableFavorites.any { it.uuid == station.uuid } -> playableFavorites
+        else -> listOf(station) + playableFavorites
+    }
+}
+
 class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as M3RadioApp).container
     private val api = container.radioBrowserApi
     private val favoritesRepository = container.favoritesRepository
-    private val artworkRepository = container.artworkRepository
 
     val favorites: StateFlow<List<Station>> = favoritesRepository.favorites
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -74,15 +87,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private val _playback = MutableStateFlow(PlaybackState())
     val playback: StateFlow<PlaybackState> = _playback.asStateFlow()
 
-    private val _albumArtUrl = MutableStateFlow<String?>(null)
-    val albumArtUrl: StateFlow<String?> = _albumArtUrl.asStateFlow()
-
     private val knownStations = mutableMapOf<String, Station>()
     private var controller: MediaController? = null
     private var pendingStation: Station? = null
     private var searchJob: Job? = null
-    private var artworkJob: Job? = null
-    private var artworkKey: String? = null
     private val controllerFuture: ListenableFuture<MediaController>
 
     private val playerListener = object : Player.Listener {
@@ -165,6 +173,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { favoritesRepository.toggle(station) }
     }
 
+    fun moveFavorite(station: Station, delta: Int) {
+        viewModelScope.launch { favoritesRepository.move(station.uuid, delta) }
+    }
+
     fun playStation(station: Station) {
         if (!station.isPlayable) return
         rememberStation(station)
@@ -173,7 +185,11 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
             pendingStation = station
             return
         }
-        mediaController.setMediaItem(station.toMediaItem())
+        val queue = buildPlayQueue(station, favorites.value)
+        val startIndex = queue.indexOfFirst { it.uuid == station.uuid }.coerceAtLeast(0)
+        mediaController.setMediaItems(queue.map { it.toMediaItem() }, startIndex, 0L)
+        mediaController.repeatMode =
+            if (queue.size > 1) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
         mediaController.prepare()
         mediaController.play()
     }
@@ -259,32 +275,12 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         _playback.value = PlaybackState(
             station = station,
             nowPlaying = parseNowPlaying(rawTrack),
+            artworkUrl = player.mediaMetadata.artworkUri?.toString()?.takeIf { it.isNotBlank() },
             isPlaying = player.isPlaying,
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             isCasting = isCasting,
             error = player.playerError?.takeIf { player.playbackState != Player.STATE_READY }?.let(::describeError),
         )
-        updateArtwork(station, rawTrack, isCasting)
-    }
-
-    private fun updateArtwork(station: Station?, rawTrack: String?, isCasting: Boolean) {
-        val query = if (isCasting) null else rawTrack
-        val key = "${station?.uuid}|$query"
-        if (key == artworkKey) return
-        artworkKey = key
-        artworkJob?.cancel()
-        _albumArtUrl.value = null
-        if (station == null || query == null) return
-        val nowPlaying = parseNowPlaying(query) ?: return
-        // Only search when the stream reports a track as "Artist - Title"; otherwise the album
-        // art would likely be unrelated (e.g. a show name or station slogan).
-        val artist = nowPlaying.artist ?: return
-        val term = "$artist ${nowPlaying.title}"
-        artworkJob = viewModelScope.launch {
-            delay(ARTWORK_DEBOUNCE_MS)
-            val url = artworkRepository.findAlbumArt(term)
-            if (artworkKey == key) _albumArtUrl.value = url
-        }
     }
 
     private fun rememberStation(station: Station) {
@@ -323,6 +319,5 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val TAG = "RadioViewModel"
         const val SEARCH_DEBOUNCE_MS = 350L
-        const val ARTWORK_DEBOUNCE_MS = 600L
     }
 }
