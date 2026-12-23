@@ -16,10 +16,9 @@ fun Station.toMediaItem(): MediaItem {
         .setUri(streamUrl)
         .setMediaMetadata(
             MediaMetadata.Builder()
-                // The media session title is the primary line of the system media notification,
-                // so it carries the station name. The stream's ICY now-playing title is moved to
-                // the artist field (the notification's smaller secondary line) as it arrives.
-                .setTitle(displayName)
+                // The station name is stored as the artist so that ICY titles shared by the
+                // stream ("Artist - Song") can populate the title field dynamically.
+                .setArtist(displayName)
                 .setSubtitle(subtitle.takeIf { it.isNotBlank() })
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
                 .setArtworkUri(

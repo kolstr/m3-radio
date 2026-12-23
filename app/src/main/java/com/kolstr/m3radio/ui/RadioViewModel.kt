@@ -278,7 +278,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         val station = mediaItem?.stationOrNull()
             ?: mediaItem?.mediaId?.let { id -> knownStations[id] ?: favorites.value.firstOrNull { it.uuid == id } }
 
-        val rawTrack = player.mediaMetadata.artist?.toString()?.trim()?.takeIf { title ->
+        val rawTrack = player.mediaMetadata.title?.toString()?.trim()?.takeIf { title ->
             title.isNotEmpty() && title != station?.displayName
         }
         val isCasting = player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE

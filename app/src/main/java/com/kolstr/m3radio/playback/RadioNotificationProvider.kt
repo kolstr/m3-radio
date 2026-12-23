@@ -18,13 +18,16 @@ class RadioNotificationProvider(context: Context) : DefaultMediaNotificationProv
         setSmallIcon(R.drawable.ic_stat_radio)
     }
 
-    // The station name (title) is the primary line; the (often long) ICY now-playing title
-    // (artist) is the smaller secondary line so it has more room.
+    // The station name is the primary line; the (often long) ICY now-playing title is the
+    // smaller secondary line so it has more room.
     override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? =
-        metadata.title ?: metadata.displayTitle ?: metadata.artist
+        metadata.artist ?: metadata.title ?: metadata.subtitle
 
-    override fun getNotificationContentText(metadata: MediaMetadata): CharSequence? =
-        metadata.artist ?: metadata.subtitle
+    override fun getNotificationContentText(metadata: MediaMetadata): CharSequence? {
+        val stationName = metadata.artist?.toString()
+        val nowPlaying = metadata.title?.takeIf { it.toString() != stationName }
+        return nowPlaying ?: metadata.subtitle
+    }
 
     companion object {
         const val CHANNEL_ID = "radio_playback"

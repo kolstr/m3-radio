@@ -7,7 +7,7 @@ import org.junit.Test
 
 class StationMediaItemTest {
     @Test
-    fun mediaSessionTitleIsTheStationName() {
+    fun stationNameIsStoredAsArtistSoIcyCanPopulateTheTitle() {
         val station = Station(
             uuid = "u1",
             name = "Jazz FM",
@@ -17,8 +17,9 @@ class StationMediaItemTest {
 
         val metadata = station.toMediaItem().mediaMetadata
 
-        // The system media notification (Android 13+) shows the session title as its main line.
-        assertEquals("Jazz FM", metadata.title?.toString())
-        assertNull(metadata.artist)
+        // Media3's IcyInfo only ever writes to the title field, so the title must stay unset
+        // here and the station name lives in the artist field.
+        assertNull(metadata.title)
+        assertEquals("Jazz FM", metadata.artist?.toString())
     }
 }
