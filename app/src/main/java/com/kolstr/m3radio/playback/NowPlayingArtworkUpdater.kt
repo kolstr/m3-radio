@@ -70,6 +70,13 @@ internal class NowPlayingArtworkUpdater(
         applyNowPlayingTitle(title)
     }
 
+    fun onIcyMetadata(uri: Uri, rawMetadata: ByteArray) {
+        val current = player.currentMediaItem ?: return
+        if (current.localConfiguration?.uri != uri) return
+        val title = parseIcyStreamTitle(rawMetadata) ?: return
+        applyNowPlayingTitle(title)
+    }
+
     private fun applyNowPlayingTitle(rawTitle: String) {
         if (castPlayer?.deviceInfo?.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
         val current = player.currentMediaItem ?: return

@@ -71,8 +71,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun buildExoPlayer(container: AppContainer): ExoPlayer {
-        val dataSourceFactory = OkHttpDataSource.Factory(container.okHttpClient)
+        val okHttpDataSourceFactory = OkHttpDataSource.Factory(container.okHttpClient)
             .setUserAgent(RadioBrowserApi.USER_AGENT)
+        val dataSourceFactory = IcyMetadataDataSource.Factory(okHttpDataSourceFactory) { uri, metadata ->
+            serviceScope.launch {
+                artworkUpdater?.onIcyMetadata(uri, metadata)
+            }
+        }
         return ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(

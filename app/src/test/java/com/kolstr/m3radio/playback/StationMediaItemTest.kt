@@ -17,8 +17,8 @@ class StationMediaItemTest {
 
         val metadata = station.toMediaItem().mediaMetadata
 
-        // Media3's IcyInfo only ever writes to the title field, so the title must stay unset
-        // here and the station name lives in the artist field.
+        // The title stays unset so the stream's ICY now-playing title can populate it; the
+        // station name lives in the artist field.
         assertNull(metadata.title)
         assertEquals("Jazz FM", metadata.artist?.toString())
     }
