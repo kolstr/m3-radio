@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +76,6 @@ fun FavouritesOrderSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = false,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
     ) {
@@ -85,7 +83,6 @@ fun FavouritesOrderSheet(
             favorites = favorites,
             onMove = onMove,
             onChangeArtwork = onChangeArtwork,
-            onDismiss = onDismiss,
         )
     }
 }
@@ -95,7 +92,6 @@ private fun FavouritesOrderContent(
     favorites: List<Station>,
     onMove: (Station, Int) -> Unit,
     onChangeArtwork: (Station, Uri) -> Unit,
-    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var pendingArtworkStation by remember { mutableStateOf<Station?>(null) }
@@ -320,10 +316,6 @@ private fun FavouritesOrderContent(
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-            Text("Done")
         }
     }
 }
