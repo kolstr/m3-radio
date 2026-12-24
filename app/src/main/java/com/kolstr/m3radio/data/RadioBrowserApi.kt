@@ -35,6 +35,7 @@ class RadioBrowserApi(
             "hidebroken" to "true",
             "order" to "clickcount",
             "reverse" to "true",
+            "country" to "DE",
         ),
     )
 
